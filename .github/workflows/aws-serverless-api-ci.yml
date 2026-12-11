@@ -1,0 +1,46 @@
+name: AWS Serverless API CI
+
+on:
+  push:
+    paths:
+      - "projects/aws-serverless-api/**"
+      - ".github/workflows/aws-serverless-api-ci.yml"
+      - ".gitignore"
+      - "README.md"
+  pull_request:
+    paths:
+      - "projects/aws-serverless-api/**"
+      - ".github/workflows/aws-serverless-api-ci.yml"
+      - ".gitignore"
+      - "README.md"
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/aws-serverless-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run unit tests
+        run: python -m pytest -q
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.8.5"
+      - name: Check Terraform formatting
+        working-directory: projects/aws-serverless-api/infra
+        run: terraform fmt -check -recursive
+      - name: Initialize Terraform providers
+        working-directory: projects/aws-serverless-api/infra
+        run: terraform init -backend=false -input=false
+      - name: Validate Terraform configuration
+        working-directory: projects/aws-serverless-api/infra
+        run: terraform validate
